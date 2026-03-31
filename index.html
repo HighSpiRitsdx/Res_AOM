@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOE 三因素利润归因演示</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Reserve AoM / DOE Demo</p>
+        <h1>死亡、重疾、退保三因素 DOE 利润归因</h1>
+        <p class="hero-copy">
+          这套演示页把 DOE 定义成“按月锁定、只归因到三因素”的框架。页面既能加载示例情景，也能通过拖拽把事件放到时间线上，
+          观察 MTD、YTD 与准备金释放如何在同一口径下滚平。
+        </p>
+      </div>
+      <div class="hero-note card">
+        <h2>两条核心原则</h2>
+        <ul class="principles">
+          <li>DOE driver 永远只有：死亡、重疾、退保。</li>
+          <li>事件一旦发生，利润贡献在发生月锁定，后续评估时点只累计、不重估。</li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="panel card builder-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Scenario Builder</p>
+            <h2>情景拖拽器</h2>
+          </div>
+          <button id="clear-scenario" class="ghost-button" type="button">清空事件</button>
+        </div>
+
+        <div class="preset-bar" id="preset-bar"></div>
+
+        <div class="tokens-wrap">
+          <div class="token token-death" draggable="true" data-event-type="death">死亡</div>
+          <div class="token token-ci" draggable="true" data-event-type="ci">重疾</div>
+          <div class="token token-lapse" draggable="true" data-event-type="lapse">退保</div>
+        </div>
+
+        <p class="helper-text">
+          拖一个事件到月份格子里。当前演示按单保单、单事件设计；事件发生后，这张保单会在后续月份退出 DOE 计算。
+        </p>
+
+        <div id="timeline" class="timeline-grid" aria-label="事件月份时间线"></div>
+
+        <div class="scenario-summary">
+          <div>
+            <span class="summary-label">当前情景</span>
+            <strong id="scenario-title">情景一：期间无事故</strong>
+          </div>
+          <div>
+            <span class="summary-label">实际路径</span>
+            <strong id="scenario-path">1-24月持续存续</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel card formula-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Method</p>
+            <h2>计算口径</h2>
+          </div>
+        </div>
+
+        <div class="formula-block">
+          <p class="formula-title">月度利润</p>
+          <code>Profit_t(j) = 期初准备金 + 月初保费 - 月初年金 - 月末给付 - 期末准备金(j)</code>
+        </div>
+
+        <div class="formula-block">
+          <p class="formula-title">三因素 DOE 归因</p>
+          <code>Attr_k,t = (1_{actual=k} - q_k,t) * (Profit_t(k) - Profit_t(S))</code>
+        </div>
+
+        <div class="formula-block">
+          <p class="formula-title">累计口径</p>
+          <code>YTD_k(T) = Σ Attr_k,t</code>
+        </div>
+
+        <div class="callout">
+          <strong>展示建议</strong>
+          <p>
+            正式 DOE 只看三因素。保费、年金、准备金等项目可以作为 memo 视图挂在 driver 后面解释，但历史事件的 memo
+            也应该在发生月锁定，不能随着后续评估时点重写。
+          </p>
+        </div>
+      </section>
+
+      <section class="panel card checkpoints-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Checkpoints</p>
+            <h2>第 12 月与第 14 月示例结果</h2>
+          </div>
+        </div>
+        <div id="checkpoint-cards" class="checkpoint-grid"></div>
+      </section>
+
+      <section class="panel card charts-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Visualization</p>
+            <h2>累计 DOE 与准备金轨迹</h2>
+          </div>
+        </div>
+
+        <div class="chart-stack">
+          <div>
+            <div class="chart-header">
+              <h3>累计 DOE 按 driver 展示</h3>
+              <span>事件发生后，曲线应锁定并保持水平</span>
+            </div>
+            <svg id="cumulative-chart" class="chart-svg" viewBox="0 0 720 320" role="img" aria-label="累计 DOE 曲线图"></svg>
+          </div>
+
+          <div>
+            <div class="chart-header">
+              <h3>单位准备金 vs 实际状态</h3>
+              <span>观察事件发生月前后的准备金跳跃</span>
+            </div>
+            <svg id="reserve-chart" class="chart-svg" viewBox="0 0 720 320" role="img" aria-label="准备金曲线图"></svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel card table-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Monthly Ledger</p>
+            <h2>MTD / YTD 归因台账</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>月份</th>
+                <th>实际状态</th>
+                <th>月初单位准备金</th>
+                <th>月度死亡</th>
+                <th>月度重疾</th>
+                <th>月度退保</th>
+                <th>月度合计</th>
+                <th>累计死亡</th>
+                <th>累计重疾</th>
+                <th>累计退保</th>
+                <th>累计合计</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel card examples-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Practical Cases</p>
+            <h2>几个实际应用示例</h2>
+          </div>
+        </div>
+        <div id="examples-grid" class="examples-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
